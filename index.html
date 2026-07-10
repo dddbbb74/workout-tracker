@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitTrack — Workout Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <span class="logo">💪 FitTrack</span>
+      <button id="timer-toggle-btn" class="timer-btn">⏱ Timer</button>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="log">Log</button>
+      <button class="tab-btn" data-tab="history">History</button>
+      <button class="tab-btn" data-tab="progress">Progress</button>
+      <button class="tab-btn" data-tab="routines">Routines</button>
+      <button class="tab-btn" data-tab="bodyweight">Weight</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- =================== LOG TAB =================== -->
+    <section id="tab-log" class="tab-panel active">
+      <div class="log-header">
+        <h2 class="section-title">Today's Workout</h2>
+        <span class="log-date" id="log-date"></span>
+      </div>
+
+      <div class="workout-name-row">
+        <input id="workout-name-input" class="workout-name-input form-input" type="text"
+          placeholder="Workout name (optional)">
+        <select id="load-routine-select" class="load-routine-select">
+          <option value="">Load routine…</option>
+        </select>
+      </div>
+
+      <div id="exercises-container"></div>
+
+      <div class="log-actions">
+        <button id="add-exercise-btn" class="btn-secondary">+ Exercise</button>
+        <button id="save-workout-btn" class="btn-primary" disabled>Save Workout</button>
+      </div>
+    </section>
+
+    <!-- =================== HISTORY TAB =================== -->
+    <section id="tab-history" class="tab-panel">
+      <h2 class="section-title">Workout History</h2>
+
+      <div class="calendar-container">
+        <div class="calendar-nav">
+          <button id="cal-prev" class="btn-icon" aria-label="Previous month">&#8249;</button>
+          <h3 id="cal-month"></h3>
+          <button id="cal-next" class="btn-icon" aria-label="Next month">&#8250;</button>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+      </div>
+
+      <div id="workout-list"></div>
+    </section>
+
+    <!-- =================== PROGRESS TAB =================== -->
+    <section id="tab-progress" class="tab-panel">
+      <h2 class="section-title">Progress</h2>
+
+      <div class="progress-controls">
+        <select id="progress-exercise-select" class="form-select">
+          <option value="">Select exercise…</option>
+        </select>
+        <select id="progress-metric-select" class="form-select">
+          <option value="maxweight">Max Weight</option>
+          <option value="volume">Total Volume</option>
+          <option value="maxreps">Max Reps</option>
+        </select>
+      </div>
+
+      <div class="chart-container" id="progress-chart-container">
+        <canvas id="progress-chart"></canvas>
+      </div>
+
+      <p id="progress-empty" class="empty-state hidden">Log workouts with named exercises to see charts here.</p>
+    </section>
+
+    <!-- =================== ROUTINES TAB =================== -->
+    <section id="tab-routines" class="tab-panel">
+      <div class="routines-header">
+        <h2 class="section-title">Routines</h2>
+        <button id="new-routine-btn" class="btn-secondary btn-sm">+ New Routine</button>
+      </div>
+      <div id="routines-list"></div>
+    </section>
+
+    <!-- =================== BODY WEIGHT TAB =================== -->
+    <section id="tab-bodyweight" class="tab-panel">
+      <h2 class="section-title">Body Weight</h2>
+
+      <div class="bw-form">
+        <div class="bw-input-row">
+          <input id="bw-date" type="date" class="form-input">
+          <input id="bw-weight" type="number" step="0.1" min="1" placeholder="Weight" class="form-input">
+          <span class="bw-unit-label" id="bw-unit">lbs</span>
+          <button id="log-bw-btn" class="btn-primary btn-inline">Log</button>
+        </div>
+      </div>
+
+      <p id="bw-no-data" class="empty-state">Log at least 2 weigh-ins to see your trend chart.</p>
+      <div id="bw-chart-container" class="chart-container hidden" style="margin-bottom:16px;">
+        <canvas id="bw-chart"></canvas>
+      </div>
+
+      <div id="bw-history"></div>
+    </section>
+
+  </main>
+
+  <!-- =================== ROUTINE MODAL =================== -->
+  <div id="routine-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="routine-modal-title">
+    <div class="modal">
+      <div class="modal-title" id="routine-modal-title">New Routine</div>
+
+      <div class="modal-form-row">
+        <label for="routine-modal-name">Routine Name</label>
+        <input id="routine-modal-name" type="text" class="form-input" placeholder="e.g. Push Day">
+      </div>
+
+      <div class="modal-form-row">
+        <label>Exercises</label>
+        <div class="routine-exercise-header">
+          <span>Name</span><span>Sets</span><span>Reps</span><span>Wt</span><span></span>
+        </div>
+        <div id="routine-modal-exercises"></div>
+        <button id="routine-modal-add-exercise" class="btn-secondary btn-sm mt-1">+ Add Exercise</button>
+      </div>
+
+      <div class="modal-actions">
+        <button id="routine-modal-cancel" class="btn-secondary">Cancel</button>
+        <button id="routine-modal-save" class="btn-primary btn-inline">Save Routine</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== TIMER OVERLAY =================== -->
+  <div id="timer-overlay" class="timer-overlay hidden" role="dialog" aria-modal="true" aria-label="Rest Timer">
+    <div class="timer-card">
+      <div class="timer-close-row">
+        <span class="timer-title">&#9201; Rest Timer</span>
+        <button id="timer-close-btn" class="btn-icon" aria-label="Close timer">&#10005;</button>
+      </div>
+
+      <div class="timer-ring-container">
+        <svg class="timer-ring-svg" viewBox="0 0 140 140" aria-hidden="true">
+          <circle class="timer-ring-bg" cx="70" cy="70" r="54"/>
+          <circle class="timer-ring-prog" id="timer-progress-ring" cx="70" cy="70" r="54"/>
+        </svg>
+        <div class="timer-display" id="timer-display" aria-live="polite">01:30</div>
+      </div>
+
+      <div class="timer-presets">
+        <button class="timer-preset" data-secs="30">30s</button>
+        <button class="timer-preset" data-secs="60">1m</button>
+        <button class="timer-preset active" data-secs="90">1:30</button>
+        <button class="timer-preset" data-secs="120">2m</button>
+        <button class="timer-preset" data-secs="180">3m</button>
+      </div>
+
+      <div class="timer-custom-row">
+        <input id="timer-custom" type="number" class="timer-custom-input" placeholder="Custom (sec)" min="1" aria-label="Custom timer duration in seconds">
+      </div>
+
+      <div class="timer-controls">
+        <button id="timer-start-btn" class="btn-primary btn-timer-ctrl">Start</button>
+        <button id="timer-pause-btn" class="btn-secondary btn-timer-ctrl" disabled>Pause</button>
+        <button id="timer-reset-btn" class="btn-secondary btn-timer-ctrl">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== TOAST CONTAINER =================== -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
